@@ -2,6 +2,10 @@
 
 import { useState } from 'react';
 import { CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import {
+  GoogleReCaptchaProvider,
+  useGoogleReCaptcha
+} from 'react-google-recaptcha-v3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -17,14 +21,21 @@ function ContactForm({ locale }: { locale: Locale }) {
     'idle'
   );
   const [errorMessage, setErrorMessage] = useState('');
+  const { executeRecaptcha } = useGoogleReCaptcha();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!executeRecaptcha) {
+      setStatus('error');
+      setErrorMessage(copy.errorFallback);
+      return;
+    }
 
     setStatus('loading');
     setErrorMessage('');
 
     try {
+      const recaptchaToken = await executeRecaptcha('contact_form');
       const googleScriptUrl = process.env.NEXT_PUBLIC_GOOGLE_SCRIPT_URL;
 
       if (!googleScriptUrl) {
@@ -40,7 +51,8 @@ function ContactForm({ locale }: { locale: Locale }) {
         body: JSON.stringify({
           name,
           email,
-          message
+          message,
+          recaptchaToken
         })
       });
 
@@ -177,17 +189,26 @@ export function ContactPage({ locale }: { locale: Locale }) {
   const copy = siteCopy[locale].contact;
 
   return (
-    <section className="centred container px-6 py-6 md:py-10">
-      <div className="space-y-4 text-center">
-        <h1 className="text-3xl font-bold tracking-tight md:text-4xl">
-          {copy.title}
-        </h1>
-        <p className="mx-auto max-w-2xl text-lg text-zinc-600 dark:text-zinc-400 md:text-xl">
-          {copy.subtitle}
-        </p>
-      </div>
+    <GoogleReCaptchaProvider
+      reCaptchaKey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || ''}
+      scriptProps={{
+        async: true,
+        defer: true,
+        appendTo: 'head'
+      }}
+    >
+      <section className="centred container px-6 py-6 md:py-10">
+        <div className="space-y-4 text-center">
+          <h1 className="text-3xl font-bold tracking-tight md:text-4xl">
+            {copy.title}
+          </h1>
+          <p className="mx-auto max-w-2xl text-lg text-zinc-600 dark:text-zinc-400 md:text-xl">
+            {copy.subtitle}
+          </p>
+        </div>
 
-      <ContactForm locale={locale} />
-    </section>
+        <ContactForm locale={locale} />
+      </section>
+    </GoogleReCaptchaProvider>
   );
 }

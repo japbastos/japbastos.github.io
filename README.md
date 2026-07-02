@@ -17,7 +17,7 @@ This is the personal portfolio and blog of João Bastos, built with modern web t
 - **Markdown Blog System**: Easy-to-manage blog posts written in markdown format.
 - **Responsive Design**: Fully responsive layout optimized for mobile and desktop devices.
 - **Dark Mode**: Integrated light/dark theme switching support.
-- **Contact Form**: static-site-friendly form that posts directly to Google Apps Script.
+- **Contact Form**: static-site-friendly form that posts directly to Google Apps Script with reCAPTCHA protection.
 
 ## Project Structure
 
@@ -31,6 +31,9 @@ This is the personal portfolio and blog of João Bastos, built with modern web t
 To run this project locally, you will need to set up the following environment variables. Copy the `.env.example` file to `.env.local` and fill in the values:
 
 ```env
+# reCAPTCHA
+NEXT_PUBLIC_RECAPTCHA_SITE_KEY=your_recaptcha_site_key
+
 # Apps Script
 NEXT_PUBLIC_GOOGLE_SCRIPT_URL=your_google_apps_script_url
 ```
