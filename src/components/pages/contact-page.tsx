@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
-import { GoogleReCaptchaProvider, useGoogleReCaptcha } from 'react-google-recaptcha-v3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -19,38 +18,31 @@ function ContactForm({ locale }: { locale: Locale }) {
   );
   const [errorMessage, setErrorMessage] = useState('');
 
-  const { executeRecaptcha } = useGoogleReCaptcha();
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!executeRecaptcha) return;
 
     setStatus('loading');
     setErrorMessage('');
 
     try {
-      const token = await executeRecaptcha('contact_form');
+      const googleScriptUrl = process.env.NEXT_PUBLIC_GOOGLE_SCRIPT_URL;
 
-      const response = await fetch('/api/contact', {
+      if (!googleScriptUrl) {
+        throw new Error(copy.errorFallback);
+      }
+
+      await fetch(googleScriptUrl, {
         method: 'POST',
+        mode: 'no-cors',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'text/plain;charset=UTF-8'
         },
         body: JSON.stringify({
           name,
           email,
-          message,
-          recaptchaToken: token
+          message
         })
       });
-
-      if (!response.ok) {
-        const data = (await response.json().catch(() => null)) as
-          | { error?: string }
-          | null;
-
-        throw new Error(data?.error || copy.errorFallback);
-      }
 
       setStatus('success');
       setName('');
@@ -185,27 +177,17 @@ export function ContactPage({ locale }: { locale: Locale }) {
   const copy = siteCopy[locale].contact;
 
   return (
-    <GoogleReCaptchaProvider
-      reCaptchaKey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || ''}
-      scriptProps={{
-        async: false,
-        defer: false,
-        appendTo: 'head',
-        nonce: undefined
-      }}
-    >
-      <section className="centred container px-6 py-6 md:py-10">
-        <div className="space-y-4 text-center">
-          <h1 className="text-3xl font-bold tracking-tight md:text-4xl">
-            {copy.title}
-          </h1>
-          <p className="mx-auto max-w-2xl text-lg text-zinc-600 dark:text-zinc-400 md:text-xl">
-            {copy.subtitle}
-          </p>
-        </div>
+    <section className="centred container px-6 py-6 md:py-10">
+      <div className="space-y-4 text-center">
+        <h1 className="text-3xl font-bold tracking-tight md:text-4xl">
+          {copy.title}
+        </h1>
+        <p className="mx-auto max-w-2xl text-lg text-zinc-600 dark:text-zinc-400 md:text-xl">
+          {copy.subtitle}
+        </p>
+      </div>
 
-        <ContactForm locale={locale} />
-      </section>
-    </GoogleReCaptchaProvider>
+      <ContactForm locale={locale} />
+    </section>
   );
 }
