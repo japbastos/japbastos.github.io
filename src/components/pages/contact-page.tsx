@@ -2,7 +2,10 @@
 
 import { useState } from 'react';
 import { CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
-import { GoogleReCaptchaProvider, useGoogleReCaptcha } from 'react-google-recaptcha-v3';
+import {
+  GoogleReCaptchaProvider,
+  useGoogleReCaptcha
+} from 'react-google-recaptcha-v3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -18,39 +21,40 @@ function ContactForm({ locale }: { locale: Locale }) {
     'idle'
   );
   const [errorMessage, setErrorMessage] = useState('');
-
   const { executeRecaptcha } = useGoogleReCaptcha();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!executeRecaptcha) return;
+    if (!executeRecaptcha) {
+      setStatus('error');
+      setErrorMessage(copy.errorFallback);
+      return;
+    }
 
     setStatus('loading');
     setErrorMessage('');
 
     try {
-      const token = await executeRecaptcha('contact_form');
+      const recaptchaToken = await executeRecaptcha('contact_form');
+      const googleScriptUrl = process.env.NEXT_PUBLIC_GOOGLE_SCRIPT_URL;
 
-      const response = await fetch('/api/contact', {
+      if (!googleScriptUrl) {
+        throw new Error(copy.errorFallback);
+      }
+
+      await fetch(googleScriptUrl, {
         method: 'POST',
+        mode: 'no-cors',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'text/plain;charset=UTF-8'
         },
         body: JSON.stringify({
           name,
           email,
           message,
-          recaptchaToken: token
+          recaptchaToken
         })
       });
-
-      if (!response.ok) {
-        const data = (await response.json().catch(() => null)) as
-          | { error?: string }
-          | null;
-
-        throw new Error(data?.error || copy.errorFallback);
-      }
 
       setStatus('success');
       setName('');
@@ -188,10 +192,9 @@ export function ContactPage({ locale }: { locale: Locale }) {
     <GoogleReCaptchaProvider
       reCaptchaKey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || ''}
       scriptProps={{
-        async: false,
-        defer: false,
-        appendTo: 'head',
-        nonce: undefined
+        async: true,
+        defer: true,
+        appendTo: 'head'
       }}
     >
       <section className="centred container px-6 py-6 md:py-10">
