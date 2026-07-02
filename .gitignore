@@ -24,6 +24,9 @@
 # misc
 .DS_Store
 *.pem
+.nvmrc
+.serena/memories/
+.vscode/extensions.json
 
 # debug
 npm-debug.log*
