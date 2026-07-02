@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Ubuntu } from 'next/font/google';
+import Script from 'next/script';
 import './globals.css';
 import { ThemeProvider } from '@/components/theme-provider';
 import { Header } from '@/components/header';
@@ -25,10 +26,20 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <body
         className={`${ubuntu.className} min-h-screen overflow-x-hidden`}
       >
+        <Script id="locale-lang" strategy="beforeInteractive">
+          {`
+            (function () {
+              var pathname = window.location.pathname;
+              var isPt = pathname === '/pt' || pathname.indexOf('/pt/') === 0;
+              document.documentElement.lang = isPt ? 'pt-BR' : 'en';
+              document.documentElement.dataset.locale = isPt ? 'pt' : 'en';
+            })();
+          `}
+        </Script>
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"

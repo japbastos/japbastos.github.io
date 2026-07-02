@@ -4,6 +4,16 @@ export async function POST(request: Request) {
   try {
     const { name, email, message, recaptchaToken } = await request.json();
 
+    const googleScriptUrl = process.env.GOOGLE_SCRIPT_URL;
+    const internalSecret = process.env.GOOGLE_SCRIPT_INTERNAL_SECRET;
+
+    if (!googleScriptUrl || !internalSecret) {
+      return NextResponse.json(
+        { error: 'Contact service is not configured' },
+        { status: 500 }
+      );
+    }
+
     // 1. Verify reCAPTCHA
     const recaptchaResponse = await fetch(
       `https://www.google.com/recaptcha/api/siteverify?secret=${process.env.RECAPTCHA_SECRET_KEY}&response=${recaptchaToken}`,
@@ -19,9 +29,12 @@ export async function POST(request: Request) {
     }
 
     // 2. Forward to Google Apps Script
-    const scriptResponse = await fetch(process.env.GOOGLE_SCRIPT_URL!, {
+    const scriptResponse = await fetch(googleScriptUrl, {
       method: 'POST',
-      body: JSON.stringify({ name, email, message }),
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ name, email, message, internalSecret }),
     });
 
     if (!scriptResponse.ok) {
@@ -35,14 +48,19 @@ export async function POST(request: Request) {
     
     if (resultData.result !== 'success') {
       console.error('Script internal error:', resultData);
-      throw new Error(`Google Script Internal Error: ${resultData.error || 'Unknown error'}`);
+      return NextResponse.json(
+        { error: resultData.error || 'Google Script Internal Error' },
+        { status: 502 }
+      );
     }
 
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Contact error:', error);
+    const message =
+      error instanceof Error ? error.message : 'Internal server error';
     return NextResponse.json(
-      { error: 'Internal server error' },
+      { error: message },
       { status: 500 }
     );
   }
